@@ -8,7 +8,7 @@ const User = require('../models/User');
  */
 const getProfile = async (req, res) => {
   try {
-    const user = await User.findById(req.session.userId)
+    const user = await User.findById(req.user.id)
       .select('-password')
       .populate('badges', 'name icon description category');
 
@@ -40,7 +40,7 @@ const updateProfile = async (req, res) => {
   try {
     const { age, weight, height, goal } = req.body;
 
-    const user = await User.findById(req.session.userId);
+    const user = await User.findById(req.user.id);
 
     if (!user) {
       return res.status(404).json({
@@ -88,7 +88,7 @@ const getStats = async (req, res) => {
     const Activity = require('../models/Activity');
     const { isToday, getStartOfDay } = require('../utils/helpers');
 
-    const userId = req.session.userId;
+    const userId = req.user.id;
 
     // Get today's activities (aggregated)
     const todayStart = getStartOfDay();

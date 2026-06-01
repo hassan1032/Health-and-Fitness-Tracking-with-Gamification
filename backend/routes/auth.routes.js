@@ -24,7 +24,7 @@ router.post('/register', validateRegister, handleValidationErrors, register);
 router.post('/login', validateLogin, handleValidationErrors, login);
 
 // Logout user
-router.post('/logout', logout);
+router.post('/logout', requireAuth, logout);
 
 // Get current user from session
 router.get('/me', requireAuth, getMe);

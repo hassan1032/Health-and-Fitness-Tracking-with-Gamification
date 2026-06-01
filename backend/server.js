@@ -4,7 +4,6 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const session = require('express-session');
 const connectDB = require('./config/database');
 const { initializeDefaultLevels } = require('./services/level.service');
 
@@ -49,19 +48,19 @@ const rateLimiter = require('./middleware/rateLimiter.middleware');
 app.use('/api/', rateLimiter(15 * 60 * 1000, 100)); // 100 requests per 15 minutes
 
 // Session configuration
-app.use(
-  session({
-    secret: process.env.SESSION_SECRET || 'your-secret-key-change-in-production',
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      secure: true,
-      httpOnly: true,
-      sameSite: 'none',
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    },
-  })
-);
+// app.use(
+//   session({
+//     secret: process.env.SESSION_SECRET || 'your-secret-key-change-in-production',
+//     resave: false,
+//     saveUninitialized: false,
+//     cookie: {
+//       secure: true,
+//       httpOnly: true,
+//       sameSite: 'none',
+//       maxAge: 24 * 60 * 60 * 1000, // 24 hours
+//     },
+//   })
+// );
 
 // Routes
 app.use('/api/auth', authRoutes);

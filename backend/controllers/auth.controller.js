@@ -1,9 +1,9 @@
-// Authentication controller
-// Handles user registration, login, logout, and session management
+
+// backend/controllers/auth.controller.js
 
 const User = require('../models/User');
 const crypto = require('crypto');
-const bcrypt = require('bcryptjs');
+const { generateToken } = require('../middleware/auth.middleware'); // ✅ Import JWT function
 
 /**
  * Register a new user
@@ -24,7 +24,7 @@ const register = async (req, res) => {
       });
     }
 
-    // Prepare user data - only include defined fields
+    // Prepare user data
     const userData = {
       username: username.trim(),
       email: email.trim().toLowerCase(),
@@ -32,7 +32,6 @@ const register = async (req, res) => {
       goal: goal || 'general_fitness',
     };
 
-    // Only add optional fields if they are provided and valid
     if (age !== undefined && age !== null && age !== '') {
       userData.age = parseInt(age);
     }
@@ -46,14 +45,13 @@ const register = async (req, res) => {
     // Create new user
     const user = await User.create(userData);
 
-    // Create session
-    req.session.userId = user._id;
-    req.session.username = user.username;
+    const token = generateToken(user);
 
-    // Return user data (without password)
+    // Return user data with token
     res.status(201).json({
       success: true,
       message: 'User registered successfully',
+      token: token, // ✅ Token return करें
       data: {
         id: user._id,
         username: user.username,
@@ -76,9 +74,6 @@ const register = async (req, res) => {
   }
 };
 
-/**
- * Login user
- */
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -103,14 +98,14 @@ const login = async (req, res) => {
       });
     }
 
-    // Create session
-    req.session.userId = user._id;
-    req.session.username = user.username;
+    // ✅ Generate JWT Token (session की जगह)
+    const token = generateToken(user);
 
-    // Return user data (without password)
+    // Return user data with token
     res.json({
       success: true,
       message: 'Login successful',
+      token: token, // ✅ Token return करें
       data: {
         id: user._id,
         username: user.username,
@@ -137,37 +132,21 @@ const login = async (req, res) => {
  * Logout user
  */
 const logout = async (req, res) => {
-  try {
-    req.session.destroy((err) => {
-      if (err) {
-        return res.status(500).json({
-          success: false,
-          message: 'Error during logout',
-        });
-      }
-
-      res.clearCookie('connect.sid');
-      res.json({
-        success: true,
-        message: 'Logout successful',
-      });
-    });
-  } catch (error) {
-    console.error('Logout error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Server error during logout',
-      error: error.message,
-    });
-  }
+  // JWT में logout सिर्फ frontend से token delete करना है
+  // Backend में कुछ करने की जरूरत नहीं
+  res.json({
+    success: true,
+    message: 'Logout successful',
+  });
 };
 
 /**
- * Get current user from session
+ * Get current user from JWT token
  */
 const getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.session.userId)
+    // ✅ req.user auth middleware से आएगा
+    const user = await User.findById(req.user.id)
       .select('-password')
       .populate('badges', 'name icon description');
 
@@ -206,7 +185,6 @@ const forgotPassword = async (req, res) => {
       });
     }
 
-    // Find user by email
     const user = await User.findOne({ email: email.toLowerCase() });
 
     if (!user) {
@@ -216,27 +194,21 @@ const forgotPassword = async (req, res) => {
       });
     }
 
-    // Generate reset token (6 digit code for simplicity)
     const resetToken = Math.floor(100000 + Math.random() * 900000).toString();
-    
-    // Hash the token before saving
+
     const hashedToken = crypto
       .createHash('sha256')
       .update(resetToken)
       .digest('hex');
 
-    // Set token and expiry (15 minutes)
     user.resetPasswordToken = hashedToken;
-    user.resetPasswordExpires = Date.now() + 15 * 60 * 1000; // 15 minutes
+    user.resetPasswordExpires = Date.now() + 15 * 60 * 1000;
 
     await user.save({ validateBeforeSave: false });
 
-    // In production, you would send this via email
-    // For development/demo, we return it in the response
     res.json({
       success: true,
       message: 'Password reset code has been generated',
-      // Note: In production, remove this and send via email instead
       resetToken: resetToken,
       expiresIn: '15 minutes',
     });
@@ -264,13 +236,11 @@ const verifyResetToken = async (req, res) => {
       });
     }
 
-    // Hash the provided token
     const hashedToken = crypto
       .createHash('sha256')
       .update(token)
       .digest('hex');
 
-    // Find user with valid token
     const user = await User.findOne({
       email: email.toLowerCase(),
       resetPasswordToken: hashedToken,
@@ -319,13 +289,11 @@ const resetPassword = async (req, res) => {
       });
     }
 
-    // Hash the provided token
     const hashedToken = crypto
       .createHash('sha256')
       .update(token)
       .digest('hex');
 
-    // Find user with valid token
     const user = await User.findOne({
       email: email.toLowerCase(),
       resetPasswordToken: hashedToken,
@@ -339,7 +307,6 @@ const resetPassword = async (req, res) => {
       });
     }
 
-    // Update password (will be hashed by pre-save hook)
     user.password = newPassword;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
@@ -369,4 +336,3 @@ module.exports = {
   verifyResetToken,
   resetPassword,
 };
-

@@ -1,22 +1,35 @@
 
+// frontend/src/services/api.js
+
 import axios from 'axios';
 import { API_BASE_URL } from '../utils/constants';
 
 // Create axios instance
 const api = axios.create({
   baseURL: API_BASE_URL,
-  withCredentials: true, // Important for session cookies
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Request interceptor
+
 api.interceptors.request.use(
   (config) => {
+    // LocalStorage से token लें
+    const token = localStorage.getItem('token');
+
+    console.log('API Request:', config.method?.toUpperCase(), config.url);
+    console.log('Token exists:', !!token);
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+      console.log('Token added to Authorization header');
+    }
+
     return config;
   },
   (error) => {
+    console.error('Request interceptor error:', error);
     return Promise.reject(error);
   }
 );
@@ -24,18 +37,21 @@ api.interceptors.request.use(
 // Response interceptor with enhanced retry logic
 api.interceptors.response.use(
   (response) => {
+    console.log('API Response:', response.status, response.config.url);
     return response;
   },
   async (error) => {
     const originalRequest = error.config;
+    console.log('API Error:', error.response?.status, originalRequest?.url);
 
-    // Handle 401 unauthorized - redirect to login
-    // But don't redirect for /auth/me requests (used to check auth status)
     if (error.response?.status === 401) {
       const isAuthCheck = originalRequest.url?.includes('/auth/me');
 
+      localStorage.removeItem('token');
+
       // Only redirect if not checking auth status and not already on login page
-      if (!isAuthCheck && window.location.pathname !== '/login') {
+      if (!isAuthCheck && window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+        console.log('401 Unauthorized - Redirecting to login');
         window.location.href = '/login';
       }
       return Promise.reject(error);
@@ -81,7 +97,6 @@ api.interceptors.response.use(
         ? 'Network error. Please check your connection and try again.'
         : 'Server error. Please try again later.';
 
-      // You can dispatch a toast notification here if needed
       console.error('Request failed after retries:', errorMessage);
     }
 
@@ -90,4 +105,3 @@ api.interceptors.response.use(
 );
 
 export default api;
-

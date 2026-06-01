@@ -85,7 +85,7 @@ const getMonthly = async (req, res) => {
  */
 const getMyRank = async (req, res) => {
   try {
-    const userId = req.session.userId;
+    const userId = req.user.id;
     const type = req.query.type || 'overall';
     const category = req.query.category || 'points';
 

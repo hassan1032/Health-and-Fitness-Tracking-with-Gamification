@@ -10,7 +10,7 @@ const User = require('../models/User');
  */
 const getPoints = async (req, res) => {
   try {
-    const user = await User.findById(req.session.userId).select(
+    const user = await User.findById(req.user.id).select(
       'totalPoints currentLevel'
     );
 
@@ -49,7 +49,7 @@ const getPoints = async (req, res) => {
  */
 const getBadges = async (req, res) => {
   try {
-    const user = await User.findById(req.session.userId)
+    const user = await User.findById(req.user.id)
       .select('badges')
       .populate('badges', 'name icon description category pointsReward');
 
@@ -72,7 +72,7 @@ const getBadges = async (req, res) => {
  */
 const getAvailableBadges = async (req, res) => {
   try {
-    const badges = await getAllBadgesWithStatus(req.session.userId);
+    const badges = await getAllBadgesWithStatus(req.user.id);
 
     res.json({
       success: true,
@@ -93,7 +93,7 @@ const getAvailableBadges = async (req, res) => {
  */
 const getLevel = async (req, res) => {
   try {
-    const user = await User.findById(req.session.userId).select(
+    const user = await User.findById(req.user.id).select(
       'totalPoints currentLevel'
     );
 

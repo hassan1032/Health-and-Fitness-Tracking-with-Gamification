@@ -24,8 +24,11 @@ export const AuthProvider = ({ children }) => {
     try {
       setLoading(true);
       const response = await authService.getMe();
-      if (response.success) {
+      if (response && response.success && response.data) {
         setUser(response.data);
+      }
+      else if (response && response.user) {
+        setUser(response.user)
       } else {
         setUser(null);
       }

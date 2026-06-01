@@ -1,5 +1,5 @@
-// Authentication service
-// Handles all authentication-related API calls
+
+// frontend/src/services/auth.service.js
 
 import api from './api';
 
@@ -9,26 +9,61 @@ export const authService = {
     const response = await api.post('/api/auth/register', userData);
     console.log('Register response:', response.data);
 
+    // ✅ JWT Token save करें
+    if (response.data.token) {
+      localStorage.setItem('token', response.data.token);
+      console.log('✅ Token saved after registration');
+    }
+
     return response.data;
   },
 
   // Login user
   login: async (email, password) => {
     const response = await api.post('/api/auth/login', { email, password });
-    console.log("login...", response.data);
+    console.log('Login response:', response.data);
+
+    // ✅ JWT Token save करें
+    if (response.data.token) {
+      localStorage.setItem('token', response.data.token);
+      console.log('✅ Token saved after login');
+    }
+
     return response.data;
   },
 
   // Logout user
   logout: async () => {
-    const response = await api.post('/api/auth/logout');
-    return response.data;
+    try {
+      // Optional: Call logout endpoint (backend might want to blacklist token)
+      const token = localStorage.getItem('token');
+      if (token) {
+        try {
+          await api.post('/api/auth/logout');
+        } catch (e) {
+          // Ignore logout endpoint errors
+          console.log('Logout endpoint error (ignored):', e.message);
+        }
+      }
+    } finally {
+      // ✅ Always clear token from localStorage
+      localStorage.removeItem('token');
+      console.log('✅ Token removed after logout');
+    }
   },
 
   // Get current user
   getMe: async () => {
+    const token = localStorage.getItem('token');
+    console.log('getMe called - Token exists in localStorage:', !!token);
+
+    // ✅ अगर token नहीं है तो error throw करें
+    if (!token) {
+      throw new Error('No token found');
+    }
 
     const response = await api.get('/api/auth/me');
+    console.log('getMe response status:', response.status);
 
     return response.data;
   },
@@ -51,4 +86,3 @@ export const authService = {
     return response.data;
   },
 };
-

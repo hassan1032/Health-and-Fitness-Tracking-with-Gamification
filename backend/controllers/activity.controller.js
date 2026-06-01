@@ -12,7 +12,7 @@ const { getStartOfDay, isToday, isYesterday } = require('../utils/helpers');
  */
 const createActivity = async (req, res) => {
   try {
-    const userId = req.session.userId;
+    const userId = req.user.id;
     const { date, steps, distance, exerciseTime, calories } = req.body;
 
     // Use provided date or today
@@ -34,7 +34,7 @@ const createActivity = async (req, res) => {
     // Calculate streak (only update if this is first activity today)
     const oldStreak = user.streakDays || 0;
     let streakDays = user.streakDays || 0;
-    
+
     if (isFirstActivityToday) {
       if (user.lastActivityDate) {
         if (isToday(user.lastActivityDate)) {
@@ -141,7 +141,7 @@ const createActivity = async (req, res) => {
  */
 const getActivities = async (req, res) => {
   try {
-    const userId = req.session.userId;
+    const userId = req.user.id;
     const { date, startDate, endDate, limit = 30 } = req.query;
 
     let query = { userId };
@@ -190,7 +190,7 @@ const getActivities = async (req, res) => {
  */
 const getTodayActivity = async (req, res) => {
   try {
-    const userId = req.session.userId;
+    const userId = req.user.id;
     const todayStart = getStartOfDay();
     const todayEnd = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
 
@@ -271,7 +271,7 @@ const getTodayActivity = async (req, res) => {
  */
 const updateActivity = async (req, res) => {
   try {
-    const userId = req.session.userId;
+    const userId = req.user.id;
     const { id } = req.params;
     const { steps, distance, exerciseTime, calories } = req.body;
 
@@ -350,7 +350,7 @@ const updateActivity = async (req, res) => {
  */
 const deleteActivity = async (req, res) => {
   try {
-    const userId = req.session.userId;
+    const userId = req.user.id;
     const { id } = req.params;
 
     const activity = await Activity.findOne({ _id: id, userId });
@@ -390,7 +390,7 @@ const deleteActivity = async (req, res) => {
  */
 const getActivityStats = async (req, res) => {
   try {
-    const userId = req.session.userId;
+    const userId = req.user.id;
     const { period = 'weekly' } = req.query; // daily, weekly, monthly
 
     const now = new Date();

@@ -13,7 +13,7 @@ const { requireAuth } = require('../middleware/auth.middleware');
  */
 const getActiveChallengesController = async (req, res) => {
   try {
-    const userId = req.session.userId;
+    const userId = req.user.id;
     const challenges = await getActiveChallenges(userId);
 
     res.json({
@@ -35,7 +35,7 @@ const getActiveChallengesController = async (req, res) => {
  */
 const createDefaultChallenges = async (req, res) => {
   try {
-    const userId = req.session.userId;
+    const userId = req.user.id;
     const challenges = await createDefaultDailyChallenges(userId);
 
     res.json({
@@ -58,7 +58,7 @@ const createDefaultChallenges = async (req, res) => {
  */
 const checkChallengesController = async (req, res) => {
   try {
-    const userId = req.session.userId;
+    const userId = req.user.id;
     const completedChallenges = await checkChallenges(userId);
 
     res.json({
